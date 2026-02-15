@@ -2,37 +2,77 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>Silver Profit Scanner (Cloud)</title>
+<title>Silver Profit Scanner Dashboard</title>
 
 <style>
 
 body {
     font-family: Arial;
-    background-color: #f4f4f4;
+    background: #0f172a;
+    color: white;
+    margin: 20px;
 }
 
 h1 {
-    color: black;
+    margin-bottom: 10px;
+}
+
+#status {
+    margin-bottom: 15px;
+    font-weight: bold;
+    color: #94a3b8;
 }
 
 table {
     border-collapse: collapse;
-    background-color: white;
+    width: 100%;
+    background: #1e293b;
 }
 
 th, td {
-    border: 1px solid black;
-    padding: 6px 12px;
+    padding: 10px;
+    border-bottom: 1px solid #334155;
 }
 
 th {
+    text-align: left;
+    background: #020617;
+}
+
+tr:hover {
+    background: #334155;
+}
+
+.score {
+    padding: 4px 10px;
+    border-radius: 6px;
     font-weight: bold;
 }
 
-#status {
-    margin-top: 10px;
+.score-high {
+    background: #16a34a;
+}
+
+.score-medium {
+    background: #eab308;
+    color: black;
+}
+
+.score-low {
+    background: #dc2626;
+}
+
+.profit {
     font-weight: bold;
-    color: #333;
+}
+
+.link {
+    color: #38bdf8;
+    text-decoration: none;
+}
+
+.link:hover {
+    text-decoration: underline;
 }
 
 </style>
@@ -40,71 +80,98 @@ th {
 </head>
 <body>
 
-<h1>Silver Profit Scanner (Cloud)</h1>
-
-<table id="table">
-<tr>
-<th>Titel</th>
-<th>Profit</th>
-<th>Kilde</th>
-<th>Link</th>
-</tr>
-</table>
+<h1>Silver Profit Scanner Dashboard</h1>
 
 <div id="status">Indlæser...</div>
 
+<table id="table">
+<thead>
+<tr>
+<th>Titel</th>
+<th>Profit</th>
+<th>Score</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
 <script>
 
-fetch("/api/deals")
-.then(response => response.json())
-.then(data => {
+const API = "/api/deals";
 
-    const table = document.getElementById("table");
-    const status = document.getElementById("status");
+function getScoreClass(score) {
 
-    if (!data || data.length === 0) {
+    if (score >= 80) return "score score-high";
+    if (score >= 40) return "score score-medium";
+    return "score score-low";
+}
 
-        status.innerText = "Ingen fund lige nu";
+function updateDashboard() {
 
-        return;
-    }
+    fetch(API)
+    .then(r => r.json())
+    .then(data => {
 
-    status.innerText = "";
+        const tbody = document.querySelector("tbody");
+        const status = document.getElementById("status");
 
-    data.forEach(deal => {
+        tbody.innerHTML = "";
 
-        const row = table.insertRow();
+        if (!data || data.length === 0) {
 
-        row.insertCell().innerText = deal[0];
+            status.innerText = "Ingen fund lige nu";
 
-        row.insertCell().innerText = deal[2] + " kr";
+            return;
+        }
 
-        row.insertCell().innerText =
-            deal[0].toLowerCase().includes("facebook")
-            ? "Facebook"
-            : "DBA";
+        status.innerText =
+            "Sidst opdateret: " +
+            new Date().toLocaleTimeString();
 
-        const linkCell = row.insertCell();
+        data.forEach(deal => {
 
-        const link = document.createElement("a");
+            const title = deal[0];
+            const price = deal[1];
+            const profit = deal[2];
+            const score = deal[3];
+            const link = deal[4];
 
-        link.href = deal[4];
+            const row = document.createElement("tr");
 
-        link.innerText = "Se annonce";
+            row.innerHTML = `
+                <td>${title}</td>
+                <td class="profit">${profit} kr</td>
+                <td>
+                    <span class="${getScoreClass(score)}">
+                        ${score}
+                    </span>
+                </td>
+                <td>
+                    <a href="${link}" target="_blank" class="link">
+                        Se annonce
+                    </a>
+                </td>
+            `;
 
-        link.target = "_blank";
+            tbody.appendChild(row);
 
-        linkCell.appendChild(link);
+        });
+
+    })
+    .catch(() => {
+
+        document.getElementById("status")
+            .innerText = "Fejl ved indlæsning";
 
     });
 
-})
-.catch(error => {
+}
 
-    document.getElementById("status").innerText =
-        "Fejl ved indlæsning";
+updateDashboard();
 
-});
+// Auto update hvert 10 sek
+setInterval(updateDashboard, 10000);
 
 </script>
 
