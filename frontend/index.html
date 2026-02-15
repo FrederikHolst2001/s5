@@ -1,8 +1,48 @@
-
+<!DOCTYPE html>
 <html>
+<head>
+<meta charset="UTF-8">
+<title>Silver Profit Scanner (Cloud)</title>
+
+<style>
+
+body {
+    font-family: Arial;
+    background-color: #f4f4f4;
+}
+
+h1 {
+    color: black;
+}
+
+table {
+    border-collapse: collapse;
+    background-color: white;
+}
+
+th, td {
+    border: 1px solid black;
+    padding: 6px 12px;
+}
+
+th {
+    font-weight: bold;
+}
+
+#status {
+    margin-top: 10px;
+    font-weight: bold;
+    color: #333;
+}
+
+</style>
+
+</head>
 <body>
-<h2>Silver Profit Scanner (Cloud)</h2>
-<table border="1" id="table">
+
+<h1>Silver Profit Scanner (Cloud)</h1>
+
+<table id="table">
 <tr>
 <th>Titel</th>
 <th>Profit</th>
@@ -11,22 +51,61 @@
 </tr>
 </table>
 
+<div id="status">Indlæser...</div>
+
 <script>
+
 fetch("/api/deals")
-.then(r=>r.json())
-.then(data=>{
-let table=document.getElementById("table")
-data.forEach(d=>{
-let row=table.insertRow()
-row.insertCell().innerText=d[0]
-row.insertCell().innerText=d[1]+" kr"
-row.insertCell().innerText=d[2]
-let link=document.createElement("a")
-link.href=d[3]
-link.innerText="Åbn"
-row.insertCell().appendChild(link)
+.then(response => response.json())
+.then(data => {
+
+    const table = document.getElementById("table");
+    const status = document.getElementById("status");
+
+    if (!data || data.length === 0) {
+
+        status.innerText = "Ingen fund lige nu";
+
+        return;
+    }
+
+    status.innerText = "";
+
+    data.forEach(deal => {
+
+        const row = table.insertRow();
+
+        row.insertCell().innerText = deal[0];
+
+        row.insertCell().innerText = deal[2] + " kr";
+
+        row.insertCell().innerText =
+            deal[0].toLowerCase().includes("facebook")
+            ? "Facebook"
+            : "DBA";
+
+        const linkCell = row.insertCell();
+
+        const link = document.createElement("a");
+
+        link.href = deal[4];
+
+        link.innerText = "Se annonce";
+
+        link.target = "_blank";
+
+        linkCell.appendChild(link);
+
+    });
+
 })
-})
+.catch(error => {
+
+    document.getElementById("status").innerText =
+        "Fejl ved indlæsning";
+
+});
+
 </script>
 
 </body>
